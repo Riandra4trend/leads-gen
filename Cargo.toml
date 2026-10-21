@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["stagezero-core", "stagezero-infra", "stagezero-api", "stagezero-cli"]
+members = ["leadsgen-core", "leadsgen-infra", "leadsgen-api", "leadsgen-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -8,8 +8,8 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-stagezero-core = { path = "stagezero-core" }
-stagezero-infra = { path = "stagezero-infra" }
+leadsgen-core = { path = "leadsgen-core" }
+leadsgen-infra = { path = "leadsgen-infra" }
 anyhow = "1"
 axum = "0.8"
 base64 = "0.22"

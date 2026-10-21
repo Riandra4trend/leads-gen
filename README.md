@@ -1,6 +1,6 @@
-# StageZero
+# Leads Gen
 
-StageZero finds early-stage Y Combinator startups, works out who the founders are and how to reach them, and sends each one a personalized application with your resume attached. You can run it from the terminal or from a local web UI where you review every email before it goes out.
+Leads Gen finds early-stage Y Combinator startups, works out who the founders are and how to reach them, and sends each one a personalized application with your resume attached. You can run it from the terminal or from a local web UI where you review every email before it goes out.
 
 It is written in Rust as a Cargo workspace that follows Clean Architecture.
 
@@ -17,26 +17,26 @@ It is written in Rust as a Cargo workspace that follows Clean Architecture.
 ## Architecture
 
 ```text
-stage-zero/
-├── stagezero-core/    entities, trait ports, use cases, personalization (no I/O)
-├── stagezero-infra/   SQLite, yc-oss directory, YC founder scraper, website contact
+leads-gen/
+├── leadsgen-core/    entities, trait ports, use cases, personalization (no I/O)
+├── leadsgen-infra/   SQLite, yc-oss directory, YC founder scraper, website contact
 │                      finder, Cloudflare and Resend mailers, config, composition root
-├── stagezero-api/     Axum server: JSON API under /api, serves the built web UI
-├── stagezero-web/     React + TanStack Router/Query/Form + shadcn/ui frontend
-└── stagezero-cli/     `stagezero` binary (clap)
+├── leadsgen-api/     Axum server: JSON API under /api, serves the built web UI
+├── leadsgen-web/     React + TanStack Router/Query/Form + shadcn/ui frontend
+└── leadsgen-cli/     `leadsgen` binary (clap)
 ```
 
-The core defines traits (`StartupDirectory`, `FounderSource`, `ContactFinder`, `ApplicationRepository`, `Mailer`, `Delay`). Infra implements them, and the CLI and API both wire them together through `stagezero_infra::container`.
+The core defines traits (`StartupDirectory`, `FounderSource`, `ContactFinder`, `ApplicationRepository`, `Mailer`, `Delay`). Infra implements them, and the CLI and API both wire them together through `leadsgen_infra::container`.
 
 ## Quick start
 
 Requires Rust 1.88 or newer, plus Node.js and pnpm for the web UI.
 
 ```bash
-cargo run -p stagezero-cli -- init        # writes stagezero.toml from stagezero.example.toml
+cargo run -p leadsgen-cli -- init        # writes leadsgen.toml from leadsgen.example.toml
 ```
 
-Edit `stagezero.toml` (it is git-ignored), put your resume where `[applicant].resume_path` points, and set your email credentials:
+Edit `leadsgen.toml` (it is git-ignored), put your resume where `[applicant].resume_path` points, and set your email credentials:
 
 ```bash
 export CLOUDFLARE_API_TOKEN=...           # token with Email Sending permission
@@ -45,20 +45,20 @@ export CLOUDFLARE_API_TOKEN=...           # token with Email Sending permission
 Then preview without sending anything:
 
 ```bash
-cargo run -p stagezero-cli -- hunt --batch W24 --size 1-10 --industry "B2B SaaS" --limit 5 --dry-run
+cargo run -p leadsgen-cli -- hunt --batch W24 --size 1-10 --industry "B2B SaaS" --limit 5 --dry-run
 ```
 
 Or build the web UI and start the server at http://127.0.0.1:3000:
 
 ```bash
-pnpm --dir stagezero-web install
-pnpm --dir stagezero-web build
-cargo run -p stagezero-api
+pnpm --dir leadsgen-web install
+pnpm --dir leadsgen-web build
+cargo run -p leadsgen-api
 ```
 
 ## Configuration
 
-`stagezero.toml` sections:
+`leadsgen.toml` sections:
 
 | Section | Keys |
 | --- | --- |
@@ -66,7 +66,7 @@ cargo run -p stagezero-api
 | `[applicant]` | `name`, `email` (used as reply-to), `resume_path`, `portfolio`, `max_highlights` |
 | `[[applicant.highlights]]` | `text`, `keywords`, optional `pinned` |
 | `[template]` | `subject`, `body` |
-| `[storage]` | `database_path` (default `stagezero.db`) |
+| `[storage]` | `database_path` (default `leadsgen.db`) |
 | `[outreach]` | `min_delay_secs`, `max_delay_secs`, `daily_limit` |
 
 Environment variables override the file:
@@ -76,10 +76,10 @@ Environment variables override the file:
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token when `provider = "cloudflare"` |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 | `RESEND_API_KEY` | Resend API key when `provider = "resend"` |
-| `STAGEZERO_CONFIG` | Config path for the API server (default `stagezero.toml`) |
-| `STAGEZERO_ADDR` | Listen address for the API server (default `127.0.0.1:3000`) |
-| `STAGEZERO_WEB_DIR` | Built web UI to serve (default `stagezero-web/dist`) |
-| `RUST_LOG` | Log filter, e.g. `info` or `stagezero_infra=debug` |
+| `LEADSGEN_CONFIG` | Config path for the API server (default `leadsgen.toml`) |
+| `LEADSGEN_ADDR` | Listen address for the API server (default `127.0.0.1:3000`) |
+| `LEADSGEN_WEB_DIR` | Built web UI to serve (default `leadsgen-web/dist`) |
+| `RUST_LOG` | Log filter, e.g. `info` or `leadsgen_infra=debug` |
 
 For Cloudflare, the sending domain must be onboarded first (`wrangler email sending enable yourdomain.com`). If the `from` address should also receive replies, enable Email Routing for the domain.
 
@@ -103,17 +103,17 @@ Each highlight has keywords. A keyword that appears in the startup's industries 
 ## CLI
 
 ```text
-stagezero init [--force]
-stagezero hunt --batch <W24|S24|F24|X25|winter-2024> [--size 1-10] [--industry "<keywords>"] [--limit N] [--dry-run] [--yes]
-stagezero status [--status APPLIED|SKIPPED|FAILED_NO_CONTACT]
-stagezero reset [--slug <yc-slug>] [--yes]
+leadsgen init [--force]
+leadsgen hunt --batch <W24|S24|F24|X25|winter-2024> [--size 1-10] [--industry "<keywords>"] [--limit N] [--dry-run] [--yes]
+leadsgen status [--status APPLIED|SKIPPED|FAILED_NO_CONTACT]
+leadsgen reset [--slug <yc-slug>] [--yes]
 ```
 
 All commands accept `--config <path>`.
 
 ## Web UI
 
-`stagezero-web` is a Vite app built with React 19, TanStack Router (file-based routes), TanStack Query, TanStack Table v9, TanStack Form with Zod, Tailwind CSS v4 and shadcn/ui. The UI is composed from shadcn components (Sidebar, Card, Item, Field, InputGroup, Empty, ButtonGroup, Sheet, AlertDialog and more) rather than hand-styled HTML. It has three pages:
+`leadsgen-web` is a Vite app built with React 19, TanStack Router (file-based routes), TanStack Query, TanStack Table v9, TanStack Form with Zod, Tailwind CSS v4 and shadcn/ui. The UI is composed from shadcn components (Sidebar, Card, Item, Field, InputGroup, Empty, ButtonGroup, Sheet, AlertDialog and more) rather than hand-styled HTML. It has three pages:
 
 - **Explore:** pick a batch and filters, then search, sort and page through the results (server-side, with every option kept in the URL), and open a startup in a side sheet to see its founders, contact, picked highlights and an editable draft. Send (with confirmation) or skip from there.
 - **Auto hunt:** start a dry run or a live hunt and follow its progress, report and per-startup activity.
@@ -122,11 +122,11 @@ All commands accept `--config <path>`.
 For development, run the API and the Vite dev server side by side. Vite proxies `/api` to `127.0.0.1:3000`:
 
 ```bash
-cargo run -p stagezero-api
-pnpm --dir stagezero-web dev     # http://localhost:5173
+cargo run -p leadsgen-api
+pnpm --dir leadsgen-web dev     # http://localhost:5173
 ```
 
-Frontend checks: `pnpm --dir stagezero-web lint` and `pnpm --dir stagezero-web build` (which also type-checks).
+Frontend checks: `pnpm --dir leadsgen-web lint` and `pnpm --dir leadsgen-web build` (which also type-checks).
 
 ## HTTP API
 
@@ -160,9 +160,9 @@ cargo test --workspace
 Codebase rules:
 
 - **No comments** in `.rs` files. Names should explain intent.
-- **Every dependency goes through a trait** defined in `stagezero-core`. Use cases depend on those traits, never on concrete infra types.
+- **Every dependency goes through a trait** defined in `leadsgen-core`. Use cases depend on those traits, never on concrete infra types.
 
-The tests use in-memory fakes for the core use cases, and HTML/JSON fixtures in `stagezero-infra/tests/fixtures` for the scrapers, contact finder, mailers and SQLite repository.
+The tests use in-memory fakes for the core use cases, and HTML/JSON fixtures in `leadsgen-infra/tests/fixtures` for the scrapers, contact finder, mailers and SQLite repository.
 
 ## Responsible use
 

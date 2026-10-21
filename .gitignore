@@ -1,0 +1,9 @@
+/target
+stagezero.toml
+*.db
+*.db-journal
+.wrangler/
+*.pdf
+docs/
+
+api-token = cfat_BelVvyMSgKWyj3dJ9d8ngaSQfw0vVV3FVMRJZwCW335cbd25

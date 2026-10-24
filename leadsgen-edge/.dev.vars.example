@@ -1,0 +1,7 @@
+# Copy to .dev.vars (git-ignored). Values here override wrangler.jsonc vars during wrangler dev only.
+APP_ORIGIN=http://localhost:8787
+EXTRA_ORIGINS=http://localhost:5173
+MAILER=log
+INBOUND_FORWARD_TO=you@example.com
+# RESEND_API_KEY=re_xxx            only to send real mail from local dev (set MAILER=resend too)
+# RESEND_WEBHOOK_SECRET=whsec_xxx  only to test signed webhooks locally

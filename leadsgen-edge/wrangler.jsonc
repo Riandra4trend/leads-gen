@@ -1,0 +1,70 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "leadsgen-edge",
+  "main": "src/index.ts",
+  // Same date and flags as the team's other Worker (Riandra4trend/weaveward). The date is not newer than the
+  // workerd bundled with wrangler 4.152 (1.20261019.1), so local dev and production use the same date.
+  "compatibility_date": "2026-10-06",
+  // nodejs_compat mirrors the other Worker (no module under src/ imports node:*; ESLint forbids it).
+  // global_fetch_strictly_public sends every outbound fetch (the scrapers) over the public internet,
+  // never straight to an origin behind a Cloudflare zone, including this account's own zones.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // The gated custom domain is the only hostname: no *.workers.dev URL (preview_urls defaults to false).
+  "workers_dev": false,
+  "routes": [{ "pattern": "sales.weaveward.com", "custom_domain": true }],
+  "assets": {
+    "directory": "../leadsgen-web/dist",
+    "binding": "ASSETS",
+    // Every request, including page loads and hashed bundles, runs the Worker so the login gate applies.
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash"
+  },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leadsgen",
+      // All zeros means not provisioned yet: scripts/cloudflare/bootstrap.mts --apply creates the database
+      // and writes the real id here. Deploys refuse to run while any all-zero id remains.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [{ "binding": "FILES", "id": "00000000000000000000000000000000" }],
+  // Non-secret configuration only. Secrets (wrangler secret put): RESEND_API_KEY, RESEND_WEBHOOK_SECRET,
+  // INBOUND_FORWARD_TO. Local values live in .dev.vars (see .dev.vars.example).
+  "vars": {
+    "APP_ORIGIN": "https://sales.weaveward.com",
+    "EXTRA_ORIGINS": "",
+    "MAILER": "resend",
+    "SENDER_DOMAINS": "weaveward.com",
+    "DAILY_SEND_CAP": "50",
+    "SEND_PER_TICK": "5",
+    "HUNT_STARTUPS_PER_TICK": "2",
+    "INBOUND_PARSE_MAX_BYTES": "524288",
+    "DIRECTORY_TTL_SECONDS": "3600",
+    "LOG_LEVEL": "info"
+  },
+  // Branch builds (wrangler preview) never inherit the bindings above. Previews get their own D1 and KV and never
+  // send mail (MAILER=log), so a branch can never read or write production users, mail or leads.
+  "previews": {
+    "vars": { "MAILER": "log", "LOG_LEVEL": "debug" },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "leadsgen-preview",
+        "database_id": "00000000-0000-0000-0000-000000000000",
+        "migrations_dir": "migrations"
+      }
+    ],
+    "kv_namespaces": [{ "binding": "FILES", "id": "00000000000000000000000000000000" }]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true }
+  },
+  "upload_source_maps": true
+  // Never add a top-level addresses key: it rewrites live Email Routing rules on every deploy (CI rejects it).
+}

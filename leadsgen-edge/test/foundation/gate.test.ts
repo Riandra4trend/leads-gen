@@ -85,10 +85,11 @@ describe('gate without a valid session', () => {
 
     it('hands the webhook to its router (Svix, not the session)', async () => {
       const response = await worker.fetch(request('POST', '/api/webhooks/resend', await cookie()))
-      expect(response.status).toBe(503)
+      // The gate would answer 401; the router's Svix check rejects the unsigned request instead.
+      expect(response.status).toBe(400)
       expect(await response.json()).toEqual({
-        error: 'webhook not configured',
-        code: 'not_configured',
+        error: 'invalid signature',
+        code: 'validation_failed',
       })
     })
 
@@ -170,7 +171,19 @@ describe('gate with a valid session', () => {
 
   it('ignores the cookie on the webhook', async () => {
     const response = await worker.fetch(request('POST', '/api/webhooks/resend', cookie))
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'invalid signature' })
+    // A session never stands in for the signature: without a secret the webhook stays closed.
+    const unconfigured = await worker.fetch(
+      request('POST', '/api/webhooks/resend', cookie),
+      undefined,
+      testEnv({ RESEND_WEBHOOK_SECRET: '' }),
+    )
+    expect(unconfigured.status).toBe(503)
+    expect(await unconfigured.json()).toEqual({
+      error: 'webhook not configured',
+      code: 'not_configured',
+    })
   })
 
   it('routes /api requests: known path, unknown path, wrong method', async () => {

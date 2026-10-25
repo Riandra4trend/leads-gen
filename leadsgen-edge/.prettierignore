@@ -3,3 +3,5 @@ dist/
 .wrangler/
 worker-configuration.d.ts
 pnpm-lock.yaml
+# Byte copies of the Rust fixtures and raw payloads; check:fixtures compares their hashes.
+test/fixtures/

@@ -81,7 +81,9 @@ describe('CSRF rule', () => {
     const webhook = await worker.fetch(
       toRequest('/api/webhooks/resend', { method: 'POST', headers: crossSite, body: '{}' }),
     )
-    expect(webhook.status).toBe(503)
+    // Past CSRF and the session gate, the unsigned body reaches the Svix check.
+    expect(webhook.status).toBe(400)
+    expect(await webhook.json()).toEqual({ error: 'invalid signature', code: 'validation_failed' })
     const otherMethod = await worker.fetch(
       toRequest('/api/webhooks/resend', { method: 'PUT', headers: crossSite }),
     )

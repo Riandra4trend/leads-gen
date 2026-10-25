@@ -15,16 +15,25 @@ import { toFieldErrors } from '@/libs/form'
 import { errorMessage } from '@/libs/axios'
 import { BatchSelect } from '@/components/features/shared/batch-select'
 import { huntSchema, type THuntForm } from './hunt-schema'
+import { BACKGROUND_HUNT_COPY } from './hunt-status'
 
 type THuntFormProps = {
   batches: TBatch[]
   defaultBatch: string
   running: boolean
   canSend: boolean
+  background?: boolean
   className?: string
 }
 
-export function HuntForm({ batches, defaultBatch, running, canSend, className }: THuntFormProps) {
+export function HuntForm({
+  batches,
+  defaultBatch,
+  running,
+  canSend,
+  background,
+  className,
+}: THuntFormProps) {
   const start = useStartHunt()
   const [pending, setPending] = useState<THuntForm | null>(null)
 
@@ -74,7 +83,9 @@ export function HuntForm({ batches, defaultBatch, running, canSend, className }:
       <CardHeader>
         <CardTitle>New hunt</CardTitle>
         <CardDescription>
-          Processes new startups in a batch one by one, with a short random delay between each.
+          {background
+            ? BACKGROUND_HUNT_COPY
+            : 'Processes new startups in a batch one by one, with a short random delay between each.'}
         </CardDescription>
       </CardHeader>
       <CardContent>

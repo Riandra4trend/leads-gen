@@ -1,0 +1,12 @@
+{
+  "type": "email.sent",
+  "created_at": "2026-10-25T09:00:01.000Z",
+  "data": {
+    "created_at": "2026-10-25T09:00:00.000Z",
+    "email_id": "re_000001",
+    "from": "Weaveward Sales <sales@weaveward.com>",
+    "to": ["grace@ledgerly.ai"],
+    "subject": "Quick question about Ledgerly",
+    "message_id": "outbound-1@email.amazonses.com"
+  }
+}

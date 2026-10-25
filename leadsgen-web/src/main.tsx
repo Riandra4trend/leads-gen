@@ -7,7 +7,7 @@ import { queryClient } from '@/libs/query-client'
 import { routeTree } from './routeTree.gen'
 import './index.css'
 
-const router = createRouter({ routeTree, defaultPreload: 'intent' })
+const router = createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent' })
 
 declare module '@tanstack/react-router' {
   interface Register {

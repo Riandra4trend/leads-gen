@@ -1,0 +1,11 @@
+From: News <news@letters.example>
+To: support@weaveward.com
+Subject: Weekly digest
+Date: Sun, 25 Oct 2026 10:00:00 +0000
+Message-ID: <digest-42@letters.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><style>p { color: red; }</style><script>alert("x")</script></head>
+<body><h1>Digest &amp; news</h1><p>First&nbsp;item &lt;new&gt;</p><img src="https://tracker.example/pixel.gif">
+<p>Second item &#8212; done</p></body></html>

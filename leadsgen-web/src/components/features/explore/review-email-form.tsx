@@ -1,7 +1,7 @@
 import { SendIcon, SkipForwardIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { useSettings } from '@/apis/settings'
+import { hasCapability, useSettings } from '@/apis/settings'
 import { useSendApplication, useSkipStartup, type TStartupInsight } from '@/apis/startups'
 import { ConfirmDialog } from '@/components/features/shared/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SheetFooter } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { errorMessage } from '@/libs/axios'
 import { EmailFields } from './email-fields'
 import type { TEmailDraft } from './email-schema'
@@ -36,6 +37,10 @@ export function ReviewEmailForm({ insight, onDone, children }: TReviewEmailFormP
       : insight.status === 'APPLIED'
         ? 'Already applied'
         : null
+  const blockerHint =
+    hasCapability(settings, 'auth') && !settings?.mailer_configured
+      ? 'Set RESEND_API_KEY and an outreach sender in Settings'
+      : null
 
   const confirmSend = () => {
     if (!pending) {
@@ -82,7 +87,18 @@ export function ReviewEmailForm({ insight, onDone, children }: TReviewEmailFormP
         </FieldGroup>
       </ScrollArea>
       <SheetFooter className="flex-row items-center border-t">
-        <FieldDescription className="mr-auto text-xs">{blocker}</FieldDescription>
+        {blockerHint ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <FieldDescription className="mr-auto text-xs underline decoration-dotted underline-offset-4">
+                {blocker}
+              </FieldDescription>
+            </TooltipTrigger>
+            <TooltipContent>{blockerHint}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <FieldDescription className="mr-auto text-xs">{blocker}</FieldDescription>
+        )}
         <Button
           type="button"
           variant="outline"

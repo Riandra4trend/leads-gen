@@ -1,6 +1,6 @@
 import { RadarIcon } from 'lucide-react'
 import { useHuntRun } from '@/apis/hunt'
-import { useSettings } from '@/apis/settings'
+import { hasCapability, useSettings } from '@/apis/settings'
 import { useBatches } from '@/apis/startups'
 import { EmptyState } from '@/components/features/shared/empty-state'
 import { PAGE_GUTTER } from '@/components/layout/page-gutter'
@@ -19,6 +19,7 @@ export function HuntPage() {
   const run = useHuntRun()
   const defaultBatch = batches.data?.find((batch) => batch.count >= 20)?.slug ?? ''
   const canSend = Boolean(settings.data?.mailer_configured && settings.data.resume_loaded)
+  const background = hasCapability(settings.data, 'hunt_control')
 
   return (
     <>
@@ -35,6 +36,7 @@ export function HuntPage() {
           defaultBatch={defaultBatch}
           running={Boolean(run.data?.running)}
           canSend={canSend}
+          background={background}
         />
       ) : (
         <Skeleton className={cn(PAGE_GUTTER, 'h-48')} />
@@ -50,7 +52,11 @@ export function HuntPage() {
           <EmptyState
             icon={RadarIcon}
             title="No hunt yet"
-            description="Hunts started since the server came up show their progress here."
+            description={
+              background
+                ? 'Start a dry run to check the emails first. Hunts run in the background, about 2 startups per minute.'
+                : 'Hunts started since the server came up show their progress here.'
+            }
           />
         </Card>
       )}

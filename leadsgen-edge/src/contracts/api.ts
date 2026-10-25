@@ -36,11 +36,19 @@ export type TIdentityOption = {
   is_default: boolean
 }
 
+// The counters each tick step recorded (scheduler_state.last_tick_summary_json, 7.15).
+export type TTickSummary = {
+  steps: Record<string, Record<string, number>>
+  errors: { step: string; message: string }[]
+}
+
 export type TSystemSummary = {
   scheduler_healthy: boolean
   last_tick_at: string | null
   provider_health: 'ok' | 'config_error' | 'quota_exhausted'
   provider_detail: string | null
+  // Null before the first tick or when the stored summary is unreadable.
+  last_tick_summary?: TTickSummary | null
 }
 
 export type TSettings = {

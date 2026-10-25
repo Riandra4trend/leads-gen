@@ -11,3 +11,18 @@ export function toFieldErrors(errors: readonly unknown[]): TFieldErrorItem[] {
     return { message: undefined }
   })
 }
+
+export function fieldErrorsFor<TName extends string>(
+  fields: Record<string, string>,
+  names: readonly TName[],
+): Partial<Record<TName, string>> {
+  const result: Partial<Record<TName, string>> = {}
+  for (const [path, message] of Object.entries(fields)) {
+    const head = path.split('.')[0]
+    const name = names.find((candidate) => candidate === head)
+    if (name !== undefined && result[name] === undefined) {
+      result[name] = message
+    }
+  }
+  return result
+}

@@ -150,7 +150,9 @@ export type SendHookContext = {
   providerId: string | null
   failureClass: FailureClass | null
   lastError: string | null
-  createdBy: { id: string; email: string } | null
+  // The audit actor: the message's creator, or the user who canceled it. `name` lets hook summaries
+  // read "Riandra sent ..." (5.10); null or blank falls back to the email.
+  createdBy: { id: string; email: string; name: string | null } | null
 }
 
 export type KindHooks = {

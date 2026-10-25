@@ -20,6 +20,11 @@ export function isUniqueViolation(error: unknown): boolean {
   return /UNIQUE constraint failed/i.test(text)
 }
 
+// The 7.6 hook guard as a condition: the message reached the hook's final status at exactly the
+// finalize's updated_at. Its parameters are hookGuardParams(ctx).
+export const HOOK_GUARD_CONDITION =
+  'EXISTS (SELECT 1 FROM messages WHERE id = ? AND status = ? AND updated_at = ?)'
+
 export function hookGuardParams(
   ctx: Pick<SendHookContext, 'messageId' | 'finalStatus' | 'now'>,
 ): [string, SendHookContext['finalStatus'], number] {

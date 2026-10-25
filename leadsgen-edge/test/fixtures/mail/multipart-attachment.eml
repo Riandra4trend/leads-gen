@@ -1,0 +1,44 @@
+From: Jane Doe <jane@acme.ai>
+To: sales@weaveward.com
+Subject: Signed contract
+Date: Sun, 25 Oct 2026 09:00:00 +0700
+Message-ID: <multipart-1@acme.ai>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer"
+
+--outer
+Content-Type: multipart/related; boundary="related"
+
+--related
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+The signed contract is attached.
+
+--alt
+Content-Type: text/html; charset=utf-8
+
+<p>The signed contract is attached.</p><p><img src="cid:logo@acme.ai"></p>
+
+--alt--
+
+--related
+Content-Type: image/gif
+Content-Transfer-Encoding: base64
+Content-ID: <logo@acme.ai>
+Content-Disposition: inline; filename="logo.gif"
+
+R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==
+
+--related--
+
+--outer
+Content-Type: application/pdf; name="contract.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="../contract.pdf"
+
+JVBERi0xLjQKJSB0ZXN0IGZpeHR1cmUK
+
+--outer--

@@ -1,10 +1,11 @@
 import { FileTextIcon, MailIcon } from 'lucide-react'
-import { useSettings } from '@/apis/settings'
+import { hasCapability, useSettings } from '@/apis/settings'
 import { Badge } from '@/components/ui/badge'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { QuotaBadge } from './quota-badge'
 
 const READY = 'border-success/30 bg-success/10 text-success'
 const MISSING = 'border-destructive/30 bg-destructive/10 text-destructive'
@@ -16,6 +17,10 @@ export function StatusIndicators() {
     return <Skeleton className="h-5 w-40" />
   }
 
+  const missingHint = hasCapability(settings, 'auth')
+    ? 'Set RESEND_API_KEY and an outreach sender in Settings'
+    : 'API token or account id missing'
+
   return (
     <ButtonGroup className="flex-wrap gap-1.5">
       <Tooltip>
@@ -26,15 +31,14 @@ export function StatusIndicators() {
           </Badge>
         </TooltipTrigger>
         <TooltipContent>
-          {settings.mailer_configured
-            ? `Sending as ${settings.sender}`
-            : 'API token or account id missing'}
+          {settings.mailer_configured ? `Sending as ${settings.sender}` : missingHint}
         </TooltipContent>
       </Tooltip>
       <Badge variant="outline" className={cn(settings.resume_loaded ? READY : MISSING)}>
         <FileTextIcon />
         {settings.resume_loaded ? 'Resume' : 'No resume'}
       </Badge>
+      {settings.quota && <QuotaBadge quota={settings.quota} />}
     </ButtonGroup>
   )
 }

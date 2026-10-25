@@ -10,3 +10,13 @@ docs/
 .env
 .env.*
 !.env.example
+
+node_modules/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+leadsgen-edge/dist/
+leadsgen-edge/worker-configuration.d.ts
+leadsgen-edge/.tmp/
+leadsgen-web/.tanstack/
+backups/

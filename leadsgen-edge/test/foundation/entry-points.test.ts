@@ -2,8 +2,8 @@ import { env } from 'cloudflare:workers'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { OutboundEmail } from '../../src/contracts/mail'
 import { createDeps } from '../../src/deps'
+import { InboundDeliveryError } from '../../src/inbound/handler'
 import { createBudget, REQUEST_LIMITS } from '../../src/lib/budget'
-import { ApiError } from '../../src/lib/errors'
 import { createLogMailer } from '../../src/lib/log-mailer'
 import { fixedClock, TEST_NOW } from '../support/clock'
 import { resetDb } from '../support/db'
@@ -13,6 +13,7 @@ import { fakeMailInfo } from '../support/fake-mail-info'
 import { fakeMailer } from '../support/fake-mailer'
 import { fakePipeline } from '../support/fake-pipeline'
 import { sequentialIds } from '../support/ids'
+import { unavailableDb } from '../support/unavailable-db'
 import { makeWorker, testEnv } from '../support/worker'
 
 const MIME = [
@@ -68,12 +69,16 @@ describe('createDeps', () => {
     expect((await deps.mail.quota(TEST_NOW)).day).toBe('2026-10-25')
   })
 
-  it('wires the documented stub behaviour until A and B land', async () => {
+  it('wires the real pipeline, mail info and leads info by default', async () => {
+    await resetDb(env.DB)
     const deps = createDeps(env)
     const budget = createBudget(REQUEST_LIMITS, deps.clock)
-    await expect(deps.pipeline.dispatchClaimed('msg_1', 'lease', budget)).rejects.toBeInstanceOf(
-      ApiError,
-    )
+    // No row holds this claim, so the dispatcher sends nothing and reports another attempt as owner.
+    expect(await deps.pipeline.dispatchClaimed('msg_1', 'lease', budget)).toMatchObject({
+      state: 'queued',
+      messageId: 'msg_1',
+      reason: 'retry_scheduled',
+    })
     expect(await deps.pipeline.messageState('msg_1')).toBeNull()
     expect(await deps.pipeline.suppressedAmong(['a@b.co'])).toEqual([])
     expect(await deps.mail.identities()).toEqual([])
@@ -87,32 +92,63 @@ describe('createDeps', () => {
   })
 })
 
-describe('email() entry point (inbound stub)', () => {
+type InboundRow = { subject: string; parse_status: string; forward_status: string }
+
+async function inboundRows(): Promise<InboundRow[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT subject, parse_status, forward_status FROM inbound_messages ORDER BY received_at',
+  ).all<InboundRow>()
+  return results
+}
+
+describe('email() entry point', () => {
   beforeEach(async () => {
     await resetDb(env.DB)
   })
 
-  it('forwards to INBOUND_FORWARD_TO and stores nothing yet', async () => {
+  it('stores a copy and forwards it to INBOUND_FORWARD_TO', async () => {
     const message = fakeEmailMessage({ raw: MIME })
     await makeWorker().email(message)
     expect(message.forward).toHaveBeenCalledTimes(1)
     expect(message.forward.mock.calls[0][0]).toBe('forward@example.com')
     expect(message.setReject).not.toHaveBeenCalled()
-    expect(message.headers.get('subject')).toBe('Pricing question')
+    expect(await inboundRows()).toEqual([
+      { subject: 'Pricing question', parse_status: 'parsed', forward_status: 'forwarded' },
+    ])
+  })
+
+  it('stores a headers-only copy and does not throw when INBOUND_FORWARD_TO is unset', async () => {
+    // Just over the smallest parse limit, so only the headers are kept (8.2).
+    const message = fakeEmailMessage({ raw: `${MIME}${'x'.repeat(66_000)}\r\n` })
+    const unforwarded = testEnv({ INBOUND_FORWARD_TO: undefined, INBOUND_PARSE_MAX_BYTES: '65536' })
+    await expect(makeWorker().email(message, unforwarded)).resolves.toBeUndefined()
+    expect(message.forward).not.toHaveBeenCalled()
+    expect(message.setReject).not.toHaveBeenCalled()
+    expect(await inboundRows()).toEqual([
+      {
+        subject: 'Pricing question',
+        parse_status: 'headers_only',
+        forward_status: 'not_configured',
+      },
+    ])
   })
 
   it('throws when it can neither store nor forward, so the sender retries', async () => {
     const message = fakeEmailMessage({ raw: MIME })
     await expect(
-      makeWorker().email(message, testEnv({ INBOUND_FORWARD_TO: undefined })),
-    ).rejects.toThrow()
+      makeWorker().email(message, testEnv({ DB: unavailableDb(), INBOUND_FORWARD_TO: undefined })),
+    ).rejects.toBeInstanceOf(InboundDeliveryError)
+    expect(message.forward).not.toHaveBeenCalled()
     expect(message.setReject).not.toHaveBeenCalled()
   })
 
-  it('does not forward a message that cannot be forwarded', async () => {
+  it('stores but does not forward a message that cannot be forwarded', async () => {
     const message = fakeEmailMessage({ raw: MIME, canBeForwarded: false })
     await makeWorker().email(message)
     expect(message.forward).not.toHaveBeenCalled()
+    expect(await inboundRows()).toEqual([
+      { subject: 'Pricing question', parse_status: 'parsed', forward_status: 'not_forwardable' },
+    ])
   })
 })
 

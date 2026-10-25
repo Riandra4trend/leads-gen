@@ -15,15 +15,17 @@ type TStatGridProps = {
   className?: string
 }
 
+function gridColumns(count: number): string {
+  if (count > 6) {
+    return 'sm:grid-cols-4 lg:grid-cols-7'
+  }
+  return count > 4 ? 'sm:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'
+}
+
 export function StatGrid({ stats, className }: TStatGridProps) {
   return (
     <Card size="sm" className={className}>
-      <CardContent
-        className={cn(
-          'grid grid-cols-2 gap-2',
-          stats.length > 4 ? 'sm:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4',
-        )}
-      >
+      <CardContent className={cn('grid grid-cols-2 gap-2', gridColumns(stats.length))}>
         {stats.map(({ label, value, icon: Icon }) => (
           <Item key={label} variant="muted" size="sm">
             <ItemContent>

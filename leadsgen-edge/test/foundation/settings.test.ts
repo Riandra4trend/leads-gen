@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { beforeEach, describe, expect, it } from 'vitest'
+import type { TSystemSummary } from '../../src/contracts/api'
 import type { Env } from '../../src/env'
 import { CAPABILITIES } from '../../src/settings/capabilities'
 import { insertSession, seedUser, type SeededUser } from '../support/auth'
@@ -72,6 +73,7 @@ describe('GET /api/settings', () => {
         last_tick_at: null,
         provider_health: 'ok',
         provider_detail: null,
+        last_tick_summary: null,
       },
     })
   })
@@ -90,7 +92,7 @@ describe('GET /api/settings', () => {
     ])
   })
 
-  it('reports the stub defaults before the workstreams land', async () => {
+  it('reports the defaults of an empty database through the real infos', async () => {
     const body = await getSettings()
     expect(body).toMatchObject({
       mailer_provider: 'Log',
@@ -146,6 +148,41 @@ describe('GET /api/settings', () => {
       last_tick_at: new Date(TEST_NOW - 60_000).toISOString(),
       provider_health: 'quota_exhausted',
       provider_detail: 'daily quota',
+      last_tick_summary: null,
+    })
+  })
+
+  it('includes the counters of the last tick (7.15)', async () => {
+    await makeWorker({ clock: fixedClock(TEST_NOW) }).scheduled(TEST_NOW)
+    const system = (await getSettings()).system as TSystemSummary
+    expect(system.scheduler_healthy).toBe(true)
+    expect(system.last_tick_summary?.errors).toEqual([])
+    expect(system.last_tick_summary?.steps.tick).toMatchObject({ duration_ms: 0 })
+    expect(system.last_tick_summary?.steps.dispatch).toEqual({
+      claimed: 0,
+      sent: 0,
+      queued: 0,
+      failed: 0,
+      cap_reached: 0,
+    })
+  })
+
+  it('passes only the documented summary shape to the SPA', async () => {
+    const store = (json: string) =>
+      env.DB.prepare('UPDATE scheduler_state SET last_tick_summary_json = ?1 WHERE id = 1')
+        .bind(json)
+        .run()
+    await store('{"steps":[],"errors":[]}')
+    expect((await getSettings()).system).toMatchObject({ last_tick_summary: null })
+    await store('{"steps":{"hunt":{"committed":1}},"errors":[{"step":"hunt"}]}')
+    expect((await getSettings()).system).toMatchObject({ last_tick_summary: null })
+    await store(
+      '{"steps":{"dispatch":{"sent":2,"note":"x"}},"errors":[{"step":"hunt","message":"boom"}]}',
+    )
+    const system = (await getSettings()).system as TSystemSummary
+    expect(system.last_tick_summary).toEqual({
+      steps: { dispatch: { sent: 2 } },
+      errors: [{ step: 'hunt', message: 'boom' }],
     })
   })
 

@@ -1,0 +1,103 @@
+name: Deploy
+
+# Path 2 of leadsgen-edge/README.md ("Continuous deployment"): deploys main after a green CI run.
+# Without the CLOUDFLARE_API_TOKEN secret every step is skipped with a notice, which is the expected
+# state when Cloudflare Workers Builds (Path 1) deploys the repository. Never enable both paths.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '12.6.0'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  deploy:
+    name: Deploy to sales.weaveward.com
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      HAS_CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Check deploy credentials
+        id: gate
+        run: |
+          if [ "$HAS_CF_TOKEN" != "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN is not configured (expected when Workers Builds deploys this repository)."
+            exit 0
+          fi
+          if [ "$HAS_CF_ACCOUNT" != "true" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is set but CLOUDFLARE_ACCOUNT_ID is not; add both repository secrets (leadsgen-edge/README.md)."
+            exit 1
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Refuse placeholder resource ids
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          if grep -nE '00000000-0000-0000-0000-000000000000|"0{32}"' leadsgen-edge/wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still has placeholder D1/KV ids; run the first-time setup (leadsgen-edge/README.md)"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: |
+            leadsgen-web/pnpm-lock.yaml
+            leadsgen-edge/pnpm-lock.yaml
+      - name: Build the web app
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          pnpm --dir leadsgen-web install --frozen-lockfile
+          pnpm --dir leadsgen-web build
+      - name: Install the edge package
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm --dir leadsgen-edge install --frozen-lockfile
+      # The token reaches only the two Wrangler steps, never checkout or pnpm install (whose allowed
+      # build scripts run third-party code). Migrations are expand-only, so they run before the deploy.
+      - name: Apply D1 migrations
+        if: steps.gate.outputs.enabled == 'true'
+        working-directory: leadsgen-edge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler d1 migrations apply leadsgen --remote
+      - name: Deploy the Worker
+        if: steps.gate.outputs.enabled == 'true'
+        working-directory: leadsgen-edge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy
+      - name: Smoke test (no credentials)
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm --dir leadsgen-edge smoke -- --base https://sales.weaveward.com

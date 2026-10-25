@@ -22,4 +22,20 @@ export default defineConfig([
       'react-refresh/only-export-components': 'off',
     },
   },
+  {
+    files: ['src/components/features/mail/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Render mail content as text or through the sandboxed SafeHtmlFrame.',
+        },
+        {
+          selector: "Property[key.name='dangerouslySetInnerHTML']",
+          message: 'Render mail content as text or through the sandboxed SafeHtmlFrame.',
+        },
+      ],
+    },
+  },
 ])

@@ -1,0 +1,17 @@
+{
+  "type": "email.delivered",
+  "created_at": "2026-10-25T09:05:00.000Z",
+  "data": {
+    "created_at": "2026-10-25T09:00:00.000Z",
+    "email_id": "re_000001",
+    "from": "Weaveward Sales <sales@weaveward.com>",
+    "to": ["jane@acme.ai"],
+    "subject": "Hello",
+    "message_id": "<outbound-1@email.amazonses.com>",
+    "tags": [
+      { "name": "app", "value": "leadsgen" },
+      { "name": "message_id", "value": "msg_hooked" },
+      { "name": "kind", "value": "campaign" }
+    ]
+  }
+}

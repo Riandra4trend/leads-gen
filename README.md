@@ -23,10 +23,13 @@ leads-gen/
 │                      finder, Cloudflare and Resend mailers, config, composition root
 ├── leadsgen-api/     Axum server: JSON API under /api, serves the built web UI
 ├── leadsgen-web/     React + TanStack Router/Query/Form + shadcn/ui frontend
-└── leadsgen-cli/     `leadsgen` binary (clap)
+├── leadsgen-cli/     `leadsgen` binary (clap)
+├── leadsgen-edge/    Cloudflare Worker for sales.weaveward.com: sign-in, the lead-gen API on
+│                      D1, the mail engine (Resend, cron, inbound email) and ops scripts
+└── .github/          CI (hygiene, Rust, web, edge) and the guarded deploy workflow
 ```
 
-The core defines traits (`StartupDirectory`, `FounderSource`, `ContactFinder`, `ApplicationRepository`, `Mailer`, `Delay`). Infra implements them, and the CLI and API both wire them together through `leadsgen_infra::container`.
+The core defines traits (`StartupDirectory`, `FounderSource`, `ContactFinder`, `ApplicationRepository`, `Mailer`, `Delay`). Infra implements them, and the CLI and API both wire them together through `leadsgen_infra::container`. The edge Worker ports the same behaviour to TypeScript with its dependencies behind interfaces too; see [Edge deployment](#edge-deployment-salesweavewardcom).
 
 ## Quick start
 
@@ -148,6 +151,41 @@ List endpoints return `{ "data": [...], "pagination": { "page", "per_page", "tot
 | DELETE | `/api/applications?slug=` | Remove one record, or all records when `slug` is omitted |
 | POST | `/api/hunt` | Start a background hunt with `{ "batch", "size", "industry", "limit", "dry_run" }` |
 | GET | `/api/hunt` | Progress, events and report of the current or last hunt |
+
+## Edge deployment (sales.weaveward.com)
+
+`leadsgen-edge` is a Cloudflare Worker (TypeScript and Hono) that serves the same web UI at https://sales.weaveward.com behind a sign-in page. It runs the lead-gen API on D1 instead of SQLite (the hunt advances on a one-minute cron), and adds a mail workspace for the team: compose, scheduled sends, campaigns, templates, an inbox fed by Email Routing, and Resend delivery webhooks. Everything stays inside the Cloudflare free plan and one global daily send cap.
+
+The local Rust mode above is unchanged. The UI shows the mail pages only when `GET /api/settings` returns `capabilities`, which the Rust server never does.
+
+| What | Where |
+| --- | --- |
+| Worker code, D1 migrations, ops scripts and dev seeds | `leadsgen-edge/` |
+| Runbook: local development, first deploy, users, profile import, smoke tests, CD, Email Routing, rollback | [`leadsgen-edge/README.md`](leadsgen-edge/README.md) |
+| CI on every pull request and push to `main`: repo hygiene, Rust, web and edge checks | `.github/workflows/ci.yml` |
+| CD after a green CI run on `main`, skipped unless the `CLOUDFLARE_API_TOKEN` secret exists | `.github/workflows/deploy.yml` |
+
+Run the edge locally (nothing is really sent: `MAILER=log`):
+
+```bash
+pnpm --dir leadsgen-web install && pnpm --dir leadsgen-web build   # the Worker serves this build
+pnpm --dir leadsgen-edge install
+cp leadsgen-edge/.dev.vars.example leadsgen-edge/.dev.vars
+pnpm --dir leadsgen-edge db:migrate:local
+pnpm --dir leadsgen-edge db:seed:local
+pnpm --dir leadsgen-edge seed:user -- --local --email dev@weaveward.com --name "Dev" --apply
+pnpm --dir leadsgen-edge dev                                       # http://localhost:8787
+```
+
+Edge checks: `pnpm --dir leadsgen-edge typecheck`, `lint`, `format:check`, `test`, `check:fixtures` and `build` (a Wrangler dry run that needs no credentials).
+
+How production is run:
+
+- The first deploy, the D1 database and KV namespace, the Worker secrets and the two user accounts are created from a developer machine with `wrangler login`. No secret ever goes into the repository, a command line or a log, and users are created only by `seed:user`.
+- Continuous deployment uses exactly one of two paths: Cloudflare Workers Builds connected to this repository, or the `deploy.yml` workflow with a Cloudflare API token. Both apply D1 migrations before deploying.
+- The ops scripts that change Cloudflare or database state (`cf:bootstrap`, `seed:user`, `import:profile`) print a plan and change nothing unless you pass `--apply`.
+- Email Routing is never changed by Wrangler or CI. Addresses are switched to the Worker by hand in the dashboard, one at a time, after a test address works.
+- Setting the daily send cap to `0` stops all sending at once (Settings > Sending, or one SQL statement in the runbook).
 
 ## Development
 

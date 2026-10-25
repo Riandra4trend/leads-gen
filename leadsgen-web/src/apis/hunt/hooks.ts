@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { applicationKeys } from '@/apis/applications/keys'
-import { settingsKeys } from '@/apis/settings/hooks'
+import { useCapability } from '@/apis/settings/hooks'
+import { settingsKeys } from '@/apis/settings/keys'
 import { startupKeys } from '@/apis/startups/hooks'
 import { huntService } from './service'
+
+const LEGACY_POLL_MS = 1500
+const BACKGROUND_POLL_MS = 5000
 
 export const huntKeys = {
   all: ['hunt'] as const,
@@ -11,6 +15,8 @@ export const huntKeys = {
 
 export function useHuntRun() {
   const queryClient = useQueryClient()
+  const background = useCapability('hunt_control')
+  const interval = background ? BACKGROUND_POLL_MS : LEGACY_POLL_MS
   return useQuery({
     queryKey: huntKeys.status(),
     queryFn: async () => {
@@ -23,7 +29,7 @@ export function useHuntRun() {
       }
       return run
     },
-    refetchInterval: (query) => (query.state.data?.running ? 1500 : false),
+    refetchInterval: (query) => (query.state.data?.running ? interval : false),
   })
 }
 
@@ -36,5 +42,20 @@ export function useStartHunt() {
         queryClient.invalidateQueries({ queryKey: huntKeys.all }),
         queryClient.invalidateQueries({ queryKey: settingsKeys.all }),
       ]),
+  })
+}
+
+export function useCancelHunt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => huntService.cancel().then((res) => res.data),
+    onSuccess: (run) => {
+      queryClient.setQueryData(huntKeys.status(), run)
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: huntKeys.all }),
+        queryClient.invalidateQueries({ queryKey: settingsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: applicationKeys.all }),
+      ])
+    },
   })
 }

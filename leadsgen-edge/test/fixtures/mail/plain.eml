@@ -1,0 +1,17 @@
+From: =?UTF-8?B?Sm9zw6kgUmFtw61yZXo=?= <jose@acme.ai>
+To: Weaveward Sales <sales@weaveward.com>
+Cc: Bob <bob@acme.ai>, ari@weaveward.com
+Reply-To: Jose Replies <replies@acme.ai>
+Subject: =?UTF-8?B?UHJpY2luZyBxdWVzdGlvbiDinIU=?=
+Date: Sun, 25 Oct 2026 08:30:00 +0700
+Message-ID: <plain-1@acme.ai>
+Authentication-Results: mx.cloudflare.net; dkim=pass header.d=acme.ai; spf=pass smtp.mailfrom=acme.ai
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi,
+
+How much is the annual plan?
+
+Jose

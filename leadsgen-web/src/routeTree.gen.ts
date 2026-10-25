@@ -10,18 +10,46 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as ApplicationsRouteImport } from './routes/applications'
+import { Route as CampaignsRouteImport } from './routes/campaigns'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as HuntRouteImport } from './routes/hunt'
+import { Route as MailRouteImport } from './routes/mail'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as CampaignsIndexRouteImport } from './routes/campaigns.index'
+import { Route as CampaignsCampaignIdRouteImport } from './routes/campaigns.$campaignId'
+import { Route as MailIndexRouteImport } from './routes/mail.index'
+import { Route as MailDraftsRouteImport } from './routes/mail.drafts'
+import { Route as MailInboxRouteImport } from './routes/mail.inbox'
+import { Route as MailScheduledRouteImport } from './routes/mail.scheduled'
+import { Route as MailSentRouteImport } from './routes/mail.sent'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsAccountRouteImport } from './routes/settings.account'
+import { Route as SettingsIdentitiesRouteImport } from './routes/settings.identities'
+import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
+import { Route as SettingsSendingRouteImport } from './routes/settings.sending'
+import { Route as SettingsSuppressionsRouteImport } from './routes/settings.suppressions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApplicationsRoute = ApplicationsRouteImport.update({
   id: '/applications',
   path: '/applications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CampaignsRoute = CampaignsRouteImport.update({
+  id: '/campaigns',
+  path: '/campaigns',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -34,39 +62,239 @@ const HuntRoute = HuntRouteImport.update({
   path: '/hunt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MailRoute = MailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesRoute = TemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CampaignsIndexRoute = CampaignsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CampaignsRoute,
+} as any)
+const CampaignsCampaignIdRoute = CampaignsCampaignIdRouteImport.update({
+  id: '/$campaignId',
+  path: '/$campaignId',
+  getParentRoute: () => CampaignsRoute,
+} as any)
+const MailIndexRoute = MailIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MailRoute,
+} as any)
+const MailDraftsRoute = MailDraftsRouteImport.update({
+  id: '/drafts',
+  path: '/drafts',
+  getParentRoute: () => MailRoute,
+} as any)
+const MailInboxRoute = MailInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => MailRoute,
+} as any)
+const MailScheduledRoute = MailScheduledRouteImport.update({
+  id: '/scheduled',
+  path: '/scheduled',
+  getParentRoute: () => MailRoute,
+} as any)
+const MailSentRoute = MailSentRouteImport.update({
+  id: '/sent',
+  path: '/sent',
+  getParentRoute: () => MailRoute,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsIdentitiesRoute = SettingsIdentitiesRouteImport.update({
+  id: '/identities',
+  path: '/identities',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSendingRoute = SettingsSendingRouteImport.update({
+  id: '/sending',
+  path: '/sending',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSuppressionsRoute = SettingsSuppressionsRouteImport.update({
+  id: '/suppressions',
+  path: '/suppressions',
+  getParentRoute: () => SettingsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/applications': typeof ApplicationsRoute
+  '/campaigns': typeof CampaignsRouteWithChildren
   '/explore': typeof ExploreRoute
   '/hunt': typeof HuntRoute
+  '/mail': typeof MailRouteWithChildren
+  '/settings': typeof SettingsRouteWithChildren
+  '/templates': typeof TemplatesRoute
+  '/campaigns/$campaignId': typeof CampaignsCampaignIdRoute
+  '/mail/drafts': typeof MailDraftsRoute
+  '/mail/inbox': typeof MailInboxRoute
+  '/mail/scheduled': typeof MailScheduledRoute
+  '/mail/sent': typeof MailSentRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/identities': typeof SettingsIdentitiesRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sending': typeof SettingsSendingRoute
+  '/settings/suppressions': typeof SettingsSuppressionsRoute
+  '/campaigns/': typeof CampaignsIndexRoute
+  '/mail/': typeof MailIndexRoute
+  '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/applications': typeof ApplicationsRoute
   '/explore': typeof ExploreRoute
   '/hunt': typeof HuntRoute
+  '/templates': typeof TemplatesRoute
+  '/campaigns/$campaignId': typeof CampaignsCampaignIdRoute
+  '/mail/drafts': typeof MailDraftsRoute
+  '/mail/inbox': typeof MailInboxRoute
+  '/mail/scheduled': typeof MailScheduledRoute
+  '/mail/sent': typeof MailSentRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/identities': typeof SettingsIdentitiesRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sending': typeof SettingsSendingRoute
+  '/settings/suppressions': typeof SettingsSuppressionsRoute
+  '/campaigns': typeof CampaignsIndexRoute
+  '/mail': typeof MailIndexRoute
+  '/settings': typeof SettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/applications': typeof ApplicationsRoute
+  '/campaigns': typeof CampaignsRouteWithChildren
   '/explore': typeof ExploreRoute
   '/hunt': typeof HuntRoute
+  '/mail': typeof MailRouteWithChildren
+  '/settings': typeof SettingsRouteWithChildren
+  '/templates': typeof TemplatesRoute
+  '/campaigns/$campaignId': typeof CampaignsCampaignIdRoute
+  '/mail/drafts': typeof MailDraftsRoute
+  '/mail/inbox': typeof MailInboxRoute
+  '/mail/scheduled': typeof MailScheduledRoute
+  '/mail/sent': typeof MailSentRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/identities': typeof SettingsIdentitiesRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sending': typeof SettingsSendingRoute
+  '/settings/suppressions': typeof SettingsSuppressionsRoute
+  '/campaigns/': typeof CampaignsIndexRoute
+  '/mail/': typeof MailIndexRoute
+  '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/applications' | '/explore' | '/hunt'
+  fullPaths:
+    | '/'
+    | '/activity'
+    | '/applications'
+    | '/campaigns'
+    | '/explore'
+    | '/hunt'
+    | '/mail'
+    | '/settings'
+    | '/templates'
+    | '/campaigns/$campaignId'
+    | '/mail/drafts'
+    | '/mail/inbox'
+    | '/mail/scheduled'
+    | '/mail/sent'
+    | '/settings/account'
+    | '/settings/identities'
+    | '/settings/profile'
+    | '/settings/sending'
+    | '/settings/suppressions'
+    | '/campaigns/'
+    | '/mail/'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/applications' | '/explore' | '/hunt'
-  id: '__root__' | '/' | '/applications' | '/explore' | '/hunt'
+  to:
+    | '/'
+    | '/activity'
+    | '/applications'
+    | '/explore'
+    | '/hunt'
+    | '/templates'
+    | '/campaigns/$campaignId'
+    | '/mail/drafts'
+    | '/mail/inbox'
+    | '/mail/scheduled'
+    | '/mail/sent'
+    | '/settings/account'
+    | '/settings/identities'
+    | '/settings/profile'
+    | '/settings/sending'
+    | '/settings/suppressions'
+    | '/campaigns'
+    | '/mail'
+    | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/activity'
+    | '/applications'
+    | '/campaigns'
+    | '/explore'
+    | '/hunt'
+    | '/mail'
+    | '/settings'
+    | '/templates'
+    | '/campaigns/$campaignId'
+    | '/mail/drafts'
+    | '/mail/inbox'
+    | '/mail/scheduled'
+    | '/mail/sent'
+    | '/settings/account'
+    | '/settings/identities'
+    | '/settings/profile'
+    | '/settings/sending'
+    | '/settings/suppressions'
+    | '/campaigns/'
+    | '/mail/'
+    | '/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivityRoute: typeof ActivityRoute
   ApplicationsRoute: typeof ApplicationsRoute
+  CampaignsRoute: typeof CampaignsRouteWithChildren
   ExploreRoute: typeof ExploreRoute
   HuntRoute: typeof HuntRoute
+  MailRoute: typeof MailRouteWithChildren
+  SettingsRoute: typeof SettingsRouteWithChildren
+  TemplatesRoute: typeof TemplatesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -78,11 +306,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/applications': {
       id: '/applications'
       path: '/applications'
       fullPath: '/applications'
       preLoaderRoute: typeof ApplicationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/campaigns': {
+      id: '/campaigns'
+      path: '/campaigns'
+      fullPath: '/campaigns'
+      preLoaderRoute: typeof CampaignsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -99,14 +341,185 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HuntRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mail': {
+      id: '/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof MailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates': {
+      id: '/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/campaigns/': {
+      id: '/campaigns/'
+      path: '/'
+      fullPath: '/campaigns/'
+      preLoaderRoute: typeof CampaignsIndexRouteImport
+      parentRoute: typeof CampaignsRoute
+    }
+    '/campaigns/$campaignId': {
+      id: '/campaigns/$campaignId'
+      path: '/$campaignId'
+      fullPath: '/campaigns/$campaignId'
+      preLoaderRoute: typeof CampaignsCampaignIdRouteImport
+      parentRoute: typeof CampaignsRoute
+    }
+    '/mail/': {
+      id: '/mail/'
+      path: '/'
+      fullPath: '/mail/'
+      preLoaderRoute: typeof MailIndexRouteImport
+      parentRoute: typeof MailRoute
+    }
+    '/mail/drafts': {
+      id: '/mail/drafts'
+      path: '/drafts'
+      fullPath: '/mail/drafts'
+      preLoaderRoute: typeof MailDraftsRouteImport
+      parentRoute: typeof MailRoute
+    }
+    '/mail/inbox': {
+      id: '/mail/inbox'
+      path: '/inbox'
+      fullPath: '/mail/inbox'
+      preLoaderRoute: typeof MailInboxRouteImport
+      parentRoute: typeof MailRoute
+    }
+    '/mail/scheduled': {
+      id: '/mail/scheduled'
+      path: '/scheduled'
+      fullPath: '/mail/scheduled'
+      preLoaderRoute: typeof MailScheduledRouteImport
+      parentRoute: typeof MailRoute
+    }
+    '/mail/sent': {
+      id: '/mail/sent'
+      path: '/sent'
+      fullPath: '/mail/sent'
+      preLoaderRoute: typeof MailSentRouteImport
+      parentRoute: typeof MailRoute
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/account': {
+      id: '/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/identities': {
+      id: '/settings/identities'
+      path: '/identities'
+      fullPath: '/settings/identities'
+      preLoaderRoute: typeof SettingsIdentitiesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/sending': {
+      id: '/settings/sending'
+      path: '/sending'
+      fullPath: '/settings/sending'
+      preLoaderRoute: typeof SettingsSendingRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/suppressions': {
+      id: '/settings/suppressions'
+      path: '/suppressions'
+      fullPath: '/settings/suppressions'
+      preLoaderRoute: typeof SettingsSuppressionsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
   }
 }
 
+interface CampaignsRouteChildren {
+  CampaignsCampaignIdRoute: typeof CampaignsCampaignIdRoute
+  CampaignsIndexRoute: typeof CampaignsIndexRoute
+}
+
+const CampaignsRouteChildren: CampaignsRouteChildren = {
+  CampaignsCampaignIdRoute: CampaignsCampaignIdRoute,
+  CampaignsIndexRoute: CampaignsIndexRoute,
+}
+
+const CampaignsRouteWithChildren = CampaignsRoute._addFileChildren(
+  CampaignsRouteChildren,
+)
+
+interface MailRouteChildren {
+  MailDraftsRoute: typeof MailDraftsRoute
+  MailInboxRoute: typeof MailInboxRoute
+  MailScheduledRoute: typeof MailScheduledRoute
+  MailSentRoute: typeof MailSentRoute
+  MailIndexRoute: typeof MailIndexRoute
+}
+
+const MailRouteChildren: MailRouteChildren = {
+  MailDraftsRoute: MailDraftsRoute,
+  MailInboxRoute: MailInboxRoute,
+  MailScheduledRoute: MailScheduledRoute,
+  MailSentRoute: MailSentRoute,
+  MailIndexRoute: MailIndexRoute,
+}
+
+const MailRouteWithChildren = MailRoute._addFileChildren(MailRouteChildren)
+
+interface SettingsRouteChildren {
+  SettingsAccountRoute: typeof SettingsAccountRoute
+  SettingsIdentitiesRoute: typeof SettingsIdentitiesRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
+  SettingsSendingRoute: typeof SettingsSendingRoute
+  SettingsSuppressionsRoute: typeof SettingsSuppressionsRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+}
+
+const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsAccountRoute: SettingsAccountRoute,
+  SettingsIdentitiesRoute: SettingsIdentitiesRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
+  SettingsSendingRoute: SettingsSendingRoute,
+  SettingsSuppressionsRoute: SettingsSuppressionsRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+}
+
+const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
+  SettingsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivityRoute: ActivityRoute,
   ApplicationsRoute: ApplicationsRoute,
+  CampaignsRoute: CampaignsRouteWithChildren,
   ExploreRoute: ExploreRoute,
   HuntRoute: HuntRoute,
+  MailRoute: MailRouteWithChildren,
+  SettingsRoute: SettingsRouteWithChildren,
+  TemplatesRoute: TemplatesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
